@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEATHPROBLEM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Syne:wght@800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-theme="crimson">
+  <canvas id="eyeCanvas" aria-label="Realistic ASCII human eye"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">DEATHPROBLEM</div>
+
+    <nav class="socials" aria-label="Социальные сети">
+      <a class="social-link" href="https://t.me/deathh1337" target="_blank" rel="noopener noreferrer" aria-label="Telegram" title="Telegram">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M21.94 4.66a1.1 1.1 0 0 0-1.15-.16L2.88 11.42a1.05 1.05 0 0 0 .06 1.98l4.46 1.46 1.72 5.45a.9.9 0 0 0 1.5.36l2.5-2.55 4.68 3.43a1.1 1.1 0 0 0 1.72-.66l2.63-15.1a1.1 1.1 0 0 0-.21-1.13ZM9.42 14.32l8.53-5.43-6.6 6.72-.34 2.94-1.59-4.23Z"/>
+        </svg>
+      </a>
+
+      <a class="social-link" href="https://www.youtube.com/@deathproblem" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M23.02 7.18a2.99 2.99 0 0 0-2.1-2.12C19.06 4.56 12 4.56 12 4.56s-7.06 0-8.92.5a2.99 2.99 0 0 0-2.1 2.12A31.4 31.4 0 0 0 .5 12a31.4 31.4 0 0 0 .48 4.82 2.99 2.99 0 0 0 2.1 2.12c1.86.5 8.92.5 8.92.5s7.06 0 8.92-.5a2.99 2.99 0 0 0 2.1-2.12A31.4 31.4 0 0 0 23.5 12a31.4 31.4 0 0 0-.48-4.82ZM9.75 15.02V8.98L15.45 12l-5.7 3.02Z"/>
+        </svg>
+      </a>
+
+      <a class="social-link" href="https://www.twitch.tv/deathproblemm" target="_blank" rel="noopener noreferrer" aria-label="Twitch" title="Twitch">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M4.26 2 2 5.95v13.9h5.08V22h2.7l2.54-2.15h3.8L21.5 14.5V2H4.26Zm15.1 11.46-3.1 3.1h-4.78l-2.54 2.15v-2.15H5.08V4.15h14.28v9.31Zm-3.1-5.8h-2.15v5.08h2.15V7.66Zm-5.08 0H9.03v5.08h2.15V7.66Z"/>
+        </svg>
+      </a>
+
+      <a class="social-link" href="#tiktok" aria-label="TikTok" title="TikTok">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.76a4.85 4.85 0 0 1-1.01-.07Z"/>
+        </svg>
+      </a>
+    </nav>
+  </header>
+
+  <footer class="controls">
+    <button class="ctrl active" data-theme="crimson">CRIMSON</button>
+    <button class="ctrl" data-theme="silver">SILVER</button>
+    <button class="ctrl" data-theme="violet">VIOLET</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="ctrl active" id="motionBtn">MOTION: ON</button>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
