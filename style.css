@@ -23,12 +23,17 @@ html,
 body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background: var(--bg);
   color: #f4f4f5;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
 }
 
 #eyeCanvas {
@@ -38,6 +43,7 @@ body {
   height: 100%;
   display: block;
   cursor: crosshair;
+  touch-action: none;
 }
 
 .vignette {
@@ -154,27 +160,44 @@ body {
 
 @media (max-width: 640px) {
   .topbar {
-    top: 14px;
+    top: calc(18px + env(safe-area-inset-top));
     left: 16px;
     right: 16px;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
   }
 
   .brand {
-    font-size: 13px;
+    font-size: 15px;
+    letter-spacing: 0.22em;
+  }
+
+  .socials {
+    gap: 12px;
   }
 
   .social-link {
-    width: 34px;
-    height: 34px;
+    width: 42px;
+    height: 42px;
+  }
+
+  .social-link svg {
+    width: 18px;
+    height: 18px;
   }
 
   .controls {
-    bottom: 14px;
-    padding: 5px 6px;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    padding: 6px 8px;
+    gap: 4px;
+    max-width: calc(100vw - 24px);
   }
 
   .ctrl {
     font-size: 10px;
-    padding: 6px 10px;
+    letter-spacing: 0.1em;
+    padding: 8px 11px;
+    white-space: nowrap;
   }
 }

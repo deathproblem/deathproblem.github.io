@@ -48,6 +48,8 @@
     saccadeX: 0,
     saccadeY: 0,
     saccadeTimer: 0.9,
+    idleTimer: 2.0,
+    lastInteract: -10,
     openness: 1,
     blinkTimer: 2.8,
     blinkProgress: 0,
@@ -126,8 +128,15 @@
       vec2 centerPx = (cell + 0.5) * uCellSize;
 
       // Normalized coordinates centered on eye (y positive = UP)
-      float scale = min(uResolution.x * 0.42, uResolution.y * 0.68);
-      vec2 p = (centerPx - uResolution * vec2(0.5, 0.47)) / scale;
+      // On portrait phones, enlarge horizontally so the eye fills the screen cleanly
+      float isPortrait = step(uResolution.x, uResolution.y);
+      float scale = mix(
+        min(uResolution.x * 0.42, uResolution.y * 0.68),
+        uResolution.x * 0.56,
+        isPortrait
+      );
+      float centerY = mix(0.47, 0.49, isPortrait);
+      vec2 p = (centerPx - uResolution * vec2(0.5, centerY)) / scale;
 
       // Subtle micro-grain skin texture
       float skinGrain = fbm(p * 34.0);
@@ -427,8 +436,9 @@
     canvas.height = Math.floor(height * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
 
-    // Truly microscopic crisp symbols (~4px x 6px CSS pixels)
-    const cw = Math.max(3.6, Math.min(4.8, width / 380)) * dpr;
+    // Truly microscopic crisp symbols (~4px x 6px CSS pixels, slightly crisper on small phones)
+    const isMobile = width < 640;
+    const cw = (isMobile ? Math.max(3.2, Math.min(4.0, width / 110)) : Math.max(3.6, Math.min(4.8, width / 380))) * dpr;
     const ch = cw * 1.48;
     gl.uniform2f(uResolution, canvas.width, canvas.height);
     gl.uniform2f(uCellSize, cw, ch);
@@ -451,6 +461,23 @@
 
     if (motionEnabled) {
       elapsed += dt;
+
+      // Idle autonomous glancing when no cursor/touch input (great for mobile!)
+      if (elapsed - eye.lastInteract > 2.6) {
+        eye.idleTimer -= dt;
+        if (eye.idleTimer <= 0) {
+          if (Math.random() < 0.28) {
+            // Stare directly at the viewer
+            eye.targetX = 0;
+            eye.targetY = 0;
+            eye.idleTimer = 1.6 + Math.random() * 1.4;
+          } else {
+            eye.targetX = (Math.random() - 0.5) * 1.35;
+            eye.targetY = (Math.random() - 0.5) * 0.9;
+            eye.idleTimer = 1.1 + Math.random() * 1.8;
+          }
+        }
+      }
 
       // Tiny natural micro-saccades
       eye.saccadeTimer -= dt;
@@ -512,12 +539,18 @@
     requestAnimationFrame(tick);
   }
 
-  window.addEventListener("pointermove", (e) => {
-    const dx = e.clientX - width * 0.5;
-    const dy = -(e.clientY - height * 0.53); // Flip Y to match WebGL positive-up
+  function aimAt(clientX, clientY) {
+    eye.lastInteract = elapsed;
+    const centerRatioY = width < height ? 0.51 : 0.53;
+    const dx = clientX - width * 0.5;
+    const dy = -(clientY - height * centerRatioY); // Flip Y to match WebGL positive-up
     const norm = Math.max(Math.min(width, height) * 0.44, Math.hypot(dx, dy));
     eye.targetX = Math.max(-1, Math.min(1, dx / norm));
     eye.targetY = Math.max(-1, Math.min(1, dy / norm));
+  }
+
+  window.addEventListener("pointermove", (e) => {
+    aimAt(e.clientX, e.clientY);
   });
 
   window.addEventListener("pointerleave", () => {
@@ -525,7 +558,16 @@
     eye.targetY = 0;
   });
 
-  canvas.addEventListener("click", triggerBlink);
+  canvas.addEventListener("pointerdown", (e) => {
+    aimAt(e.clientX, e.clientY);
+    triggerBlink();
+  });
+
+  canvas.addEventListener("touchmove", (e) => {
+    if (e.touches && e.touches.length > 0) {
+      aimAt(e.touches[0].clientX, e.touches[0].clientY);
+    }
+  }, { passive: true });
 
   document.querySelectorAll("[data-theme]").forEach((btn) => {
     btn.addEventListener("click", () => {
