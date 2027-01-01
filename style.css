@@ -59,17 +59,6 @@ body {
   }
 }
 
-@keyframes pulseDot {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.42;
-    transform: scale(0.8);
-  }
-}
-
 #eyeCanvas {
   position: fixed;
   inset: 0;
@@ -170,7 +159,6 @@ body {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   font-family: "Syne", "Inter", sans-serif;
   font-weight: 800;
   font-size: 16px;
@@ -181,16 +169,6 @@ body {
   border-radius: 6px;
   padding: 5px 4px;
   transition: color 0.22s ease, text-shadow 0.22s ease;
-}
-
-.brand-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
-  animation: pulseDot 2.4s ease-in-out infinite;
-  transition: background-color 0.35s ease, box-shadow 0.35s ease;
 }
 
 .brand:hover {
@@ -536,10 +514,6 @@ body {
   #eyeCanvas {
     animation: none;
     opacity: 1;
-  }
-
-  .brand-dot {
-    animation: none;
   }
 
   .social-link,
