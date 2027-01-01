@@ -8,15 +8,23 @@
 
 :root {
   --bg: #050507;
+  --fg: #f4f4f5;
+  --muted: rgba(244, 244, 245, 0.58);
+  --surface: rgba(14, 14, 18, 0.82);
+  --surface-hover: rgba(26, 26, 34, 0.94);
+  --border: rgba(255, 255, 255, 0.11);
   --accent: #e11d48;
+  --accent-soft: rgba(225, 29, 72, 0.24);
 }
 
 body[data-theme="silver"] {
   --accent: #e4e4e7;
+  --accent-soft: rgba(228, 228, 231, 0.2);
 }
 
 body[data-theme="violet"] {
   --accent: #a855f7;
+  --accent-soft: rgba(168, 85, 247, 0.26);
 }
 
 html,
@@ -26,7 +34,7 @@ body {
   height: 100dvh;
   overflow: hidden;
   background: var(--bg);
-  color: #f4f4f5;
+  color: var(--fg);
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   user-select: none;
   -webkit-user-select: none;
@@ -34,6 +42,15 @@ body {
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
+}
+
+@keyframes eyeFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 #eyeCanvas {
@@ -44,6 +61,8 @@ body {
   display: block;
   cursor: crosshair;
   touch-action: none;
+  opacity: 0;
+  animation: eyeFadeIn 0.7s ease-out 0.05s forwards;
 }
 
 .vignette {
@@ -52,8 +71,8 @@ body {
   pointer-events: none;
   background: radial-gradient(
     ellipse 78% 72% at 50% 50%,
-    transparent 45%,
-    rgba(0, 0, 0, 0.85) 100%
+    transparent 44%,
+    rgba(0, 0, 0, 0.86) 100%
   );
 }
 
@@ -74,7 +93,17 @@ body {
   font-weight: 800;
   font-size: 16px;
   letter-spacing: 0.16em;
-  color: rgba(244, 244, 245, 0.78);
+  color: rgba(244, 244, 245, 0.82);
+  text-decoration: none;
+  pointer-events: auto;
+  border-radius: 6px;
+  padding: 4px 2px;
+  transition: color 0.22s ease, text-shadow 0.22s ease;
+}
+
+.brand:hover {
+  color: #ffffff;
+  text-shadow: 0 0 18px var(--accent-soft);
 }
 
 .socials {
@@ -85,19 +114,23 @@ body {
 }
 
 .social-link {
+  appearance: none;
   width: 38px;
   height: 38px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: rgba(244, 244, 245, 0.75);
-  background: rgba(14, 14, 18, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(244, 244, 245, 0.78);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  text-decoration: none;
   transition:
     color 0.2s ease,
     border-color 0.2s ease,
     background-color 0.2s ease,
-    transform 0.2s ease;
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .social-link svg {
@@ -108,8 +141,23 @@ body {
 .social-link:hover {
   color: #ffffff;
   border-color: var(--accent);
-  background: rgba(26, 26, 34, 0.95);
+  background: var(--surface-hover);
   transform: translateY(-2px);
+  box-shadow: 0 6px 18px var(--accent-soft);
+}
+
+.social-link:active {
+  transform: translateY(0) scale(0.95);
+}
+
+.social-link.is-soon {
+  opacity: 0.42;
+}
+
+.social-link.is-soon:hover {
+  opacity: 0.72;
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: none;
 }
 
 .controls {
@@ -123,27 +171,42 @@ body {
   gap: 6px;
   padding: 6px 8px;
   border-radius: 999px;
-  background: rgba(14, 14, 18, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.theme-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .ctrl {
   appearance: none;
   border: none;
   background: transparent;
-  color: rgba(244, 244, 245, 0.55);
+  color: var(--muted);
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
-  padding: 7px 13px;
+  padding: 7px 12px;
   border-radius: 999px;
   cursor: pointer;
-  transition: color 0.18s ease, background-color 0.18s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
 }
 
 .ctrl:hover {
   color: #ffffff;
+}
+
+.ctrl:active {
+  transform: scale(0.96);
 }
 
 .ctrl.active {
@@ -151,11 +214,76 @@ body {
   background: #f4f4f5;
 }
 
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-crimson {
+  background: #e11d48;
+}
+
+.dot-silver {
+  background: #cbd5e1;
+}
+
+.dot-violet {
+  background: #a855f7;
+}
+
+.ctrl.active .dot-silver {
+  background: #64748b;
+}
+
 .sep {
   width: 1px;
   height: 14px;
   background: rgba(255, 255, 255, 0.12);
   margin: 0 2px;
+}
+
+.toast {
+  position: fixed;
+  bottom: 74px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  z-index: 6;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--fg);
+  background: rgba(20, 20, 26, 0.94);
+  border: 1px solid var(--border);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.toast.is-open {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.brand:focus-visible,
+.social-link:focus-visible,
+.ctrl:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.noscript-msg {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--fg);
+  font-size: 14px;
+  letter-spacing: 0.06em;
 }
 
 @media (max-width: 640px) {
@@ -189,15 +317,67 @@ body {
 
   .controls {
     bottom: calc(18px + env(safe-area-inset-bottom));
-    padding: 6px 8px;
-    gap: 4px;
-    max-width: calc(100vw - 24px);
+    padding: 5px 6px;
+    gap: 3px;
+    max-width: calc(100vw - 20px);
   }
 
   .ctrl {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    padding: 8px 9px;
+    gap: 5px;
+  }
+
+  .toast {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 360px) {
+  .ctrl {
+    font-size: 9px;
+    padding: 7px 7px;
+  }
+
+  .dot {
+    display: none;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .topbar {
+    top: calc(12px + env(safe-area-inset-top));
+    left: calc(18px + env(safe-area-inset-left));
+    right: calc(18px + env(safe-area-inset-right));
+    flex-direction: row;
+  }
+
+  .controls {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    padding: 4px 6px;
+  }
+
+  .ctrl {
+    padding: 5px 10px;
     font-size: 10px;
-    letter-spacing: 0.1em;
-    padding: 8px 11px;
-    white-space: nowrap;
+  }
+
+  .toast {
+    bottom: calc(54px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #eyeCanvas {
+    animation: none;
+    opacity: 1;
+  }
+
+  .social-link,
+  .ctrl,
+  .brand,
+  .toast {
+    transition: none;
   }
 }
