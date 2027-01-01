@@ -484,12 +484,27 @@
   const gl = canvas.getContext("webgl", {
     alpha: false,
     antialias: false,
+    depth: false,
+    stencil: false,
+    preserveDrawingBuffer: false,
     powerPreference: "high-performance",
   });
 
   if (!gl) {
     initCanvas2DFallback();
     return;
+  }
+
+  // Detect software WebGL (e.g. Chrome with hardware acceleration disabled / SwiftShader)
+  let isSoftwareGL = false;
+  try {
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = dbg
+      ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
+      : String(gl.getParameter(gl.RENDERER));
+    isSoftwareGL = /swiftshader|llvmpipe|software|microsoft basic/i.test(renderer);
+  } catch {
+    isSoftwareGL = false;
   }
 
   // Two-pass GPU pipeline:
@@ -988,17 +1003,23 @@
   let fboReady = true;
 
   function resize() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDpr = isSoftwareGL ? 1 : 1.5;
+    dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     width = window.innerWidth;
     height = window.innerHeight;
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
 
     const isMobile = width < 640;
-    const rawCw =
-      (isMobile
-        ? Math.max(3.2, Math.min(4.0, width / 110))
-        : Math.max(3.6, Math.min(4.8, width / 380))) * dpr;
+    let rawCw;
+    if (isSoftwareGL) {
+      rawCw = (isMobile ? Math.max(4.5, width / 80) : Math.max(5.5, width / 240)) * dpr;
+    } else {
+      rawCw =
+        (isMobile
+          ? Math.max(3.2, Math.min(4.0, width / 110))
+          : Math.max(3.6, Math.min(4.8, width / 380))) * dpr;
+    }
     cellW = Math.max(4, Math.round(rawCw));
     cellH = Math.max(6, Math.round(cellW * 1.48));
     gridW = Math.max(1, Math.ceil(canvas.width / cellW));
