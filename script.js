@@ -11,7 +11,7 @@
   // Candidate glyphs — auto-sorted by real measured pixel density for banding-free shading
   const CANDIDATE_GLYPHS = " .'`^\",:;!i><~+_-?/|\\()[]{}1tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
 
-  // Richer, cinema-grade palettes with backlit iris caustics & atmosphere aura
+  // Cinema-grade palettes with backlit iris caustics & atmosphere aura
   const THEMES = {
     crimson: {
       irisCore: [1.0, 0.24, 0.22],
@@ -53,7 +53,7 @@
       const saved = window.localStorage.getItem("dp-theme");
       if (saved && THEMES[saved]) return saved;
     } catch {
-      // Ignore storage access restrictions
+      // Ignore storage restrictions
     }
     return "crimson";
   }
@@ -62,7 +62,7 @@
     try {
       window.localStorage.setItem("dp-theme", name);
     } catch {
-      // Ignore storage access restrictions
+      // Ignore storage restrictions
     }
   }
 
@@ -110,7 +110,6 @@
     blinkCount: 0,
     pupilPulse: 0,
     blinkDilate: 0,
-    // Interactive radial shockwave pulse
     pulseTime: 10,
     pulseOriginX: 0,
     pulseOriginY: 0,
@@ -122,6 +121,10 @@
     y: window.innerHeight * 0.5,
     rx: window.innerWidth * 0.5,
     ry: window.innerHeight * 0.5,
+    lastDx: -999,
+    lastDy: -999,
+    lastRx: -999,
+    lastRy: -999,
     visible: false,
   };
 
@@ -167,28 +170,40 @@
   }
 
   function formatSigned(v) {
-    const s = v >= 0 ? "+" : "-";
-    return `${s}${Math.abs(v).toFixed(2)}`;
+    return `${v >= 0 ? "+" : "-"}${Math.abs(v).toFixed(2)}`;
   }
 
   let lastHudUpdate = 0;
+  let lastHudText = "";
   function updateHud(now) {
-    if (!gazeHud || now - lastHudUpdate < 70) return;
+    if (!gazeHud || now - lastHudUpdate < 90) return;
     lastHudUpdate = now;
     const b = String(eye.blinkCount % 1000).padStart(3, "0");
-    gazeHud.innerHTML = `X ${formatSigned(eye.lookX)} &nbsp;Y ${formatSigned(eye.lookY)} &nbsp;·&nbsp; BLINK ${b}`;
+    const txt = `X ${formatSigned(eye.lookX)}  Y ${formatSigned(eye.lookY)}  ·  BLINK ${b}`;
+    if (txt !== lastHudText) {
+      lastHudText = txt;
+      gazeHud.textContent = txt;
+    }
   }
 
   function updateReticle() {
     if (!reticle.visible || !cursorRing || !cursorDot) return;
     reticle.rx += (reticle.x - reticle.rx) * 0.24;
     reticle.ry += (reticle.y - reticle.ry) * 0.24;
-    cursorDot.style.transform = `translate3d(${reticle.x.toFixed(1)}px, ${reticle.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
-    cursorRing.style.transform = `translate3d(${reticle.rx.toFixed(1)}px, ${reticle.ry.toFixed(1)}px, 0) translate(-50%, -50%)`;
+
+    if (Math.abs(reticle.x - reticle.lastDx) > 0.2 || Math.abs(reticle.y - reticle.lastDy) > 0.2) {
+      reticle.lastDx = reticle.x;
+      reticle.lastDy = reticle.y;
+      cursorDot.style.transform = `translate3d(${reticle.x.toFixed(1)}px, ${reticle.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    }
+    if (Math.abs(reticle.rx - reticle.lastRx) > 0.2 || Math.abs(reticle.ry - reticle.lastRy) > 0.2) {
+      reticle.lastRx = reticle.rx;
+      reticle.lastRy = reticle.ry;
+      cursorRing.style.transform = `translate3d(${reticle.rx.toFixed(1)}px, ${reticle.ry.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    }
   }
 
   function updateEyeState(dt, elapsed) {
-    // Smoothly crossfade theme colors
     const targetPalette = THEMES[currentTheme];
     const colorBlend = Math.min(1, dt * 8.0);
     for (const k of COLOR_KEYS) {
@@ -199,14 +214,12 @@
       cur[2] += (tgt[2] - cur[2]) * colorBlend;
     }
 
-    // Advance interactive radial pulse wave even when idle
     if (eye.pulseTime < 2.2) {
       eye.pulseTime += dt;
     }
 
     if (!motionEnabled) return;
 
-    // Idle autonomous glancing when no cursor/touch input (especially nice on mobile)
     if (elapsed - eye.lastInteract > 2.6) {
       eye.idleTimer -= dt;
       if (eye.idleTimer <= 0) {
@@ -222,7 +235,6 @@
       }
     }
 
-    // Tiny natural micro-saccades
     eye.saccadeTimer -= dt;
     if (eye.saccadeTimer <= 0) {
       eye.saccadeX = (Math.random() - 0.5) * 0.016;
@@ -230,7 +242,6 @@
       eye.saccadeTimer = 0.45 + Math.random() * 1.3;
     }
 
-    // Silky spring-damper cursor tracking
     const stiffness = 68;
     const damping = 13.5;
     const ax = (eye.targetX + eye.saccadeX - eye.lookX) * stiffness - eye.velX * damping;
@@ -240,7 +251,6 @@
     eye.lookX += eye.velX * dt;
     eye.lookY += eye.velY * dt;
 
-    // Subtle pupil dilation (breathing + expansion toward darker edges + post-blink rebound)
     eye.blinkDilate = Math.max(0, eye.blinkDilate - dt * 0.04);
     const gazeDist = Math.min(1, Math.hypot(eye.lookX, eye.lookY));
     eye.pupilPulse =
@@ -249,7 +259,6 @@
       gazeDist * 0.01 +
       eye.blinkDilate;
 
-    // Smooth human blink curve
     if (!eye.isBlinking) {
       eye.blinkTimer -= dt;
       if (eye.blinkTimer <= 0) {
@@ -297,7 +306,7 @@
         }
       }
       aimFn(e.clientX, e.clientY);
-    });
+    }, { passive: true });
 
     document.documentElement.addEventListener("mouseleave", () => {
       eye.targetX = 0;
@@ -309,11 +318,11 @@
 
     window.addEventListener("pointerdown", () => {
       cursorRing && cursorRing.classList.add("is-press");
-    });
+    }, { passive: true });
 
     window.addEventListener("pointerup", () => {
       cursorRing && cursorRing.classList.remove("is-press");
-    });
+    }, { passive: true });
 
     canvas.addEventListener("pointerdown", (e) => {
       aimFn(e.clientX, e.clientY);
@@ -375,7 +384,6 @@
     });
   }
 
-  // Fallback 2D renderer if WebGL is unavailable
   function initCanvas2DFallback() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -484,6 +492,9 @@
     return;
   }
 
+  // Two-pass GPU pipeline:
+  //   Pass 1 renders the photorealistic eye into a low-res FBO (1 pixel per ASCII cell -> ~90x faster!)
+  //   Pass 2 maps each cell color to its density-sorted microscopic glyph at full native Retina resolution!
   const vertSrc = `
     attribute vec2 aPos;
     void main() {
@@ -491,7 +502,7 @@
     }
   `;
 
-  const fragSrc = `
+  const eyeFragSrc = `
     precision highp float;
 
     uniform vec2 uResolution;
@@ -502,9 +513,6 @@
     uniform float uPupilPulse;
     uniform float uPulseTime;
     uniform vec2 uPulseOrigin;
-    uniform float uGlyphCount;
-    uniform float uAtlasPadX;
-    uniform sampler2D uAtlas;
 
     uniform vec3 uIrisCore;
     uniform vec3 uIrisMid;
@@ -533,9 +541,9 @@
     float fbm(vec2 p) {
       float v = 0.0;
       float a = 0.5;
-      for (int i = 0; i < 4; i++) {
+      for (int i = 0; i < 3; i++) {
         v += a * noise(p);
-        p *= 2.04;
+        p *= 2.07;
         a *= 0.5;
       }
       return v;
@@ -552,7 +560,6 @@
         ? -0.028 * smoothstep(0.0, -0.88, p.x)
         : 0.018 * smoothstep(0.0, 0.88, p.x);
 
-      // Upper lid sweeps down ~84% during blink; lower rises ~16%
       float openU = 0.35 * (0.03 + 0.97 * open) - (1.0 - open) * 0.11;
       float openL = 0.285 * (0.14 + 0.86 * open);
 
@@ -561,11 +568,9 @@
       float upperLid = arch * openU + peakShift + innerDip;
       float lowerLid = -arch * openL + innerDip * 0.5;
 
-      // Soft orbital socket falloff
       float socketDist = length(vec2(p.x * 0.66, (p.y - 0.06) * 1.12));
       float socketFade = 1.0 - smoothstep(0.46, 1.32, socketDist);
 
-      // Eyelid crease, brow bone highlight, and tear-trough shadow
       float creaseY = upperLid + 0.115 * arch + 0.015;
       float creaseT = (p.y - creaseY) / 0.022;
       float creaseDark = 1.0 - 0.65 * exp(-(creaseT * creaseT)) * smoothstep(0.95, 0.2, abs(p.x));
@@ -577,12 +582,11 @@
       float faceLight = 0.54 + 0.46 * clamp(0.42 - p.x * 0.25 + p.y * 0.55, 0.0, 1.0);
       vec3 skinCol = uSkin * (0.28 + 0.44 * browBone + 0.13 * skinGrain) * creaseDark * underShadow * faceLight;
 
-      // Soft rim highlight beneath lower lid
       float rimT = abs(p.y - (lowerLid - 0.014)) / 0.012;
       float lowerMarginRim = exp(-(rimT * rimT)) * smoothstep(0.82, 0.2, abs(p.x));
       skinCol += uSkin * 0.18 * lowerMarginRim;
 
-      // Arched realistic eyebrow
+      // Arched eyebrow
       float browY = 0.52 + 0.09 * cos(p.x * 1.55) - (p.x > 0.15 ? (p.x - 0.15) * 0.17 : 0.0);
       float browThick = 0.082 * (1.0 - smoothstep(0.48, 1.08, abs(p.x)));
       float browD = abs(p.y - browY);
@@ -593,11 +597,9 @@
         skinCol = mix(skinCol, uSkin * 0.12, browMask * 0.88);
       }
 
-      // Recessed iris vs front glossy cornea (3D parallax)
       vec2 irisCenter = look * vec2(0.24, 0.12);
       vec2 corneaCenter = look * vec2(0.29, 0.148);
 
-      // Subtle atmospheric backlit aura around the eye
       float auraDist = length((p - irisCenter * 0.4) * vec2(0.62, 1.05));
       float auraGlow = exp(-auraDist * auraDist * 2.2) * (0.16 + 0.04 * sin(t * 1.4));
       vec3 col = skinCol * socketFade + uAura * auraGlow * (0.45 + 0.55 * open);
@@ -619,13 +621,11 @@
         float lowerRimAO = smoothstep(lowerLid, lowerLid + 0.045, p.y);
         float eyeAO = (0.28 + 0.72 * upperShadow) * (0.72 + 0.28 * lowerRimAO);
 
-        // Sclera + organic fine corner veins
         float veinN1 = abs(fbm(vec2(p.x * 9.0, p.y * 14.0 + fbm(p * 12.0) * 1.4)) - 0.5);
         float veinLine = smoothstep(0.032, 0.004, veinN1);
         float cornerMask = smoothstep(0.22, 0.85, abs(p.x));
         vec3 eyeCol = mix(uSclera, uVein, veinLine * cornerMask * 0.62);
 
-        // Warm pink tear duct (caruncle) at far inner left corner
         float caruncle = smoothstep(-0.68, -0.82, p.x);
         vec3 caruncleCol = mix(uVein, uSkin, 0.35) * (0.78 + 0.34 * skinGrain);
         eyeCol = mix(eyeCol, caruncleCol, caruncle * 0.86);
@@ -633,13 +633,12 @@
         float irisAO = 1.0 - 0.32 * smoothstep(irisR + 0.052, irisR, dist);
         eyeCol *= (0.45 + 0.55 * diffuse) * eyeAO * irisAO;
 
-        // Moist tear meniscus waterline along lower eyelid edge
         float waterline = 1.0 - smoothstep(0.0, 0.022, p.y - lowerLid);
         float meniscusSpec = (1.0 - smoothstep(0.0, 0.01, p.y - lowerLid)) * (0.72 + 0.28 * sin(p.x * 16.0 + t * 1.4));
         eyeCol = mix(eyeCol, uSclera * 1.1, waterline * 0.58 * smoothstep(0.84, 0.26, abs(p.x)));
         eyeCol += vec3(0.28) * meniscusSpec * smoothstep(0.66, 0.0, abs(p.x - irisCenter.x));
 
-        // Photorealistic Iris with subsurface caustic glow
+        // Photorealistic Iris with vivid subsurface caustic glow
         if (dist < irisR + 0.014) {
           float angle = atan(d.y, d.x);
           float rNorm = clamp((dist - pupilR) / (irisR - pupilR), 0.0, 1.0);
@@ -661,13 +660,11 @@
 
           float limbus = 1.0 - 0.82 * smoothstep(0.83, 1.0, rNorm);
 
-          // Concave caustic glow opposite top-left key light
           float causticDot = clamp(dot(normalize(d + vec2(0.0001)), vec2(0.58, -0.68)), 0.0, 1.0);
           float bowlLight = 0.85 + 1.35 * causticDot * causticDot;
           float irisLife = 0.95 + 0.05 * sin(t * 1.2 + angle * 2.0);
 
           irisCol *= (0.72 + 1.15 * fibers) * (1.0 - 0.45 * crypt) * limbus * bowlLight * irisLife;
-          // Vivid backlit caustic boost inside the iris ring
           irisCol += uIrisCore * (0.18 + causticDot * 0.44) * (1.0 - abs(rNorm - 0.42) * 1.45) * limbus;
           irisCol += uAmberRing * collarette * 0.28 * limbus;
           irisCol *= (0.48 + 0.52 * upperShadow);
@@ -679,7 +676,7 @@
           eyeCol = mix(eyeCol, irisCol, irisAlpha);
         }
 
-        // Glossy wet corneal catchlights (soft rounded window reflection + 3D parallax)
+        // Rounded wet corneal window reflection with 3D parallax
         vec2 winPos = p - (corneaCenter + vec2(-0.086, 0.08));
         vec2 winQ = abs(winPos) - vec2(0.032, 0.022);
         float winDist = length(max(winQ, 0.0)) + min(max(winQ.x, winQ.y), 0.0) - 0.01;
@@ -688,7 +685,6 @@
         float catchShimmer = 0.94 + 0.06 * sin(t * 2.1);
         eyeCol = mix(eyeCol, vec3(1.0), winMask * mullion * 0.95 * catchShimmer);
 
-        // Soft corneal reflection halo around window glint
         float glintHalo = exp(-dot(winPos, winPos) * 90.0) * 0.22;
         eyeCol += vec3(1.0) * glintHalo;
 
@@ -698,7 +694,7 @@
         col = eyeCol;
       }
 
-      // Eyelash line & curved tapered two-layer lashes (sweep downward when closed)
+      // Eyelash line & curved tapered two-layer lashes
       float distU = p.y - upperLid;
       if (abs(p.x) < eyeHalfW + 0.045) {
         float lashT = distU / 0.016;
@@ -720,7 +716,6 @@
             col = mix(col, vec3(0.015, 0.015, 0.02), lashMask * 0.93);
           }
         } else {
-          // Resting curved downward lashes along closed lid seam
           float closedLashLen = 0.055;
           float distDown = upperLid - p.y;
           if (distDown > 0.0 && distDown < closedLashLen) {
@@ -731,7 +726,6 @@
           }
         }
 
-        // Delicate lower eyelashes
         float distL = lowerLid - p.y;
         float lowerLen = 0.058;
         if (distL > 0.0 && distL < lowerLen && abs(p.x) < 0.78 && open > 0.2) {
@@ -742,7 +736,7 @@
         }
       }
 
-      // Drifting atmospheric micro-sparks in the dark edges
+      // Drifting atmospheric micro-sparks
       vec2 sparkGrid = p * 5.2 + vec2(0.0, -t * 0.28);
       vec2 si = floor(sparkGrid);
       vec2 sf = fract(sparkGrid) - 0.5;
@@ -759,9 +753,9 @@
     }
 
     void main() {
-      vec2 cell = floor(gl_FragCoord.xy / uCellSize);
-      vec2 cellUV = fract(gl_FragCoord.xy / uCellSize);
-      vec2 centerPx = (cell + 0.5) * uCellSize;
+      // gl_FragCoord.xy here is exact cell center (cell + 0.5) inside the FBO!
+      vec2 cell = floor(gl_FragCoord.xy);
+      vec2 centerPx = gl_FragCoord.xy * uCellSize;
 
       float isPortrait = step(uResolution.x, uResolution.y);
       float scale = mix(
@@ -772,16 +766,14 @@
       float centerY = mix(0.47, 0.49, isPortrait);
       vec2 p = (centerPx - uResolution * vec2(0.5, centerY)) / scale;
 
-      // Interactive radial pulse ring (fires on click, blink, and theme switch)
       float pDist = length(p - uPulseOrigin);
       float waveRadius = uPulseTime * 1.45;
       float ringEnv = exp(-uPulseTime * 2.4);
       float ringT = (pDist - waveRadius) / 0.085;
       float wave = exp(-(ringT * ringT)) * ringEnv;
 
-      // Subtle chromatic split along the expanding wave
       vec3 col = evalEye(p, uLook, uOpen, uTime, uPupilPulse);
-      if (wave > 0.02) {
+      if (wave > 0.025) {
         float ca = wave * 0.018;
         vec2 dir = normalize(p - uPulseOrigin + vec2(0.0001));
         col.r = evalEye(p + dir * ca, uLook, uOpen, uTime, uPupilPulse).r;
@@ -789,25 +781,41 @@
         col += uAura * wave * 0.46;
       }
 
-      // Vignette fade + faint analog scanline & film micro-grain
       float vig = 1.0 - smoothstep(0.56, 1.42, length(p * vec2(0.7, 1.0)));
       float scan = 0.96 + 0.04 * sin(centerPx.y * 1.15);
       float grain = (hash(cell + floor(uTime * 12.0)) - 0.5) * 0.024;
       col = max(vec3(0.0), col * vig * scan + grain * vig);
 
-      // Map luminance -> density-sorted microscopic glyph (zero neighbor bleed)
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }
+  `;
+
+  // Ultra-fast Pass 2: just 2 texture fetches per screen pixel!
+  const asciiFragSrc = `
+    precision highp float;
+
+    uniform vec2 uCellSize;
+    uniform vec2 uGridSize;
+    uniform float uGlyphCount;
+    uniform float uAtlasPadX;
+    uniform sampler2D uEyeTex;
+    uniform sampler2D uAtlas;
+
+    void main() {
+      vec2 cell = floor(gl_FragCoord.xy / uCellSize);
+      vec2 cellUV = fract(gl_FragCoord.xy / uCellSize);
+
+      vec3 col = texture2D(uEyeTex, (cell + 0.5) / uGridSize).rgb;
+
       float lum = clamp(dot(col, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
       float glyphIdx = floor(clamp(lum, 0.0, 0.999) * uGlyphCount);
       float localU = mix(uAtlasPadX, 1.0 - uAtlasPadX, cellUV.x);
       vec2 atlasUV = vec2((glyphIdx + localU) / uGlyphCount, 1.0 - cellUV.y);
       float glyphMask = texture2D(uAtlas, atlasUV).r;
 
-      // Subtle backlit subsurface bed under the ASCII glyphs so colored irises glow vividly
       vec3 bg = vec3(0.016, 0.016, 0.024) + col * 0.16;
       vec3 boosted = col * 1.48;
-      vec3 finalCol = mix(bg, boosted, glyphMask);
-
-      gl_FragColor = vec4(finalCol, 1.0);
+      gl_FragColor = vec4(mix(bg, boosted, glyphMask), 1.0);
     }
   `;
 
@@ -823,30 +831,34 @@
     return sh;
   }
 
-  const vertSh = compileShader(gl.VERTEX_SHADER, vertSrc);
-  const fragSh = compileShader(gl.FRAGMENT_SHADER, fragSrc);
-  if (!vertSh || !fragSh) {
-    initCanvas2DFallback();
-    return;
+  function createProgram(vsSource, fsSource) {
+    const vs = compileShader(gl.VERTEX_SHADER, vsSource);
+    const fs = compileShader(gl.FRAGMENT_SHADER, fsSource);
+    if (!vs || !fs) return null;
+    const p = gl.createProgram();
+    gl.attachShader(p, vs);
+    gl.attachShader(p, fs);
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error("Program link error:", gl.getProgramInfoLog(p));
+      return null;
+    }
+    return p;
   }
 
-  const prog = gl.createProgram();
-  gl.attachShader(prog, vertSh);
-  gl.attachShader(prog, fragSh);
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-    console.error("Program link error:", gl.getProgramInfoLog(prog));
+  const eyeProg = createProgram(vertSrc, eyeFragSrc);
+  const asciiProg = createProgram(vertSrc, asciiFragSrc);
+  if (!eyeProg || !asciiProg) {
     initCanvas2DFallback();
     return;
   }
-  gl.useProgram(prog);
 
   const quadBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const aPos = gl.getAttribLocation(prog, "aPos");
-  gl.enableVertexAttribArray(aPos);
-  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const eyePosLoc = gl.getAttribLocation(eyeProg, "aPos");
+  const asciiPosLoc = gl.getAttribLocation(asciiProg, "aPos");
 
   const GW = 24;
   const GH = 36;
@@ -915,45 +927,65 @@
 
   buildGlyphAtlas();
 
-  const uResolution = gl.getUniformLocation(prog, "uResolution");
-  const uCellSize = gl.getUniformLocation(prog, "uCellSize");
-  const uLook = gl.getUniformLocation(prog, "uLook");
-  const uOpen = gl.getUniformLocation(prog, "uOpen");
-  const uTime = gl.getUniformLocation(prog, "uTime");
-  const uPupilPulse = gl.getUniformLocation(prog, "uPupilPulse");
-  const uPulseTime = gl.getUniformLocation(prog, "uPulseTime");
-  const uPulseOrigin = gl.getUniformLocation(prog, "uPulseOrigin");
-  const uGlyphCount = gl.getUniformLocation(prog, "uGlyphCount");
-  const uAtlasPadX = gl.getUniformLocation(prog, "uAtlasPadX");
-  const uAtlas = gl.getUniformLocation(prog, "uAtlas");
+  // Pass 1 uniforms
+  const eRes = gl.getUniformLocation(eyeProg, "uResolution");
+  const eCell = gl.getUniformLocation(eyeProg, "uCellSize");
+  const eLook = gl.getUniformLocation(eyeProg, "uLook");
+  const eOpen = gl.getUniformLocation(eyeProg, "uOpen");
+  const eTime = gl.getUniformLocation(eyeProg, "uTime");
+  const ePupil = gl.getUniformLocation(eyeProg, "uPupilPulse");
+  const ePulseTime = gl.getUniformLocation(eyeProg, "uPulseTime");
+  const ePulseOrigin = gl.getUniformLocation(eyeProg, "uPulseOrigin");
+  const eIrisCore = gl.getUniformLocation(eyeProg, "uIrisCore");
+  const eIrisMid = gl.getUniformLocation(eyeProg, "uIrisMid");
+  const eIrisEdge = gl.getUniformLocation(eyeProg, "uIrisEdge");
+  const eAmberRing = gl.getUniformLocation(eyeProg, "uAmberRing");
+  const eAura = gl.getUniformLocation(eyeProg, "uAura");
+  const eSkin = gl.getUniformLocation(eyeProg, "uSkin");
+  const eSclera = gl.getUniformLocation(eyeProg, "uSclera");
+  const eVein = gl.getUniformLocation(eyeProg, "uVein");
 
-  const uIrisCore = gl.getUniformLocation(prog, "uIrisCore");
-  const uIrisMid = gl.getUniformLocation(prog, "uIrisMid");
-  const uIrisEdge = gl.getUniformLocation(prog, "uIrisEdge");
-  const uAmberRing = gl.getUniformLocation(prog, "uAmberRing");
-  const uAura = gl.getUniformLocation(prog, "uAura");
-  const uSkin = gl.getUniformLocation(prog, "uSkin");
-  const uSclera = gl.getUniformLocation(prog, "uSclera");
-  const uVein = gl.getUniformLocation(prog, "uVein");
+  // Pass 2 uniforms
+  const aCell = gl.getUniformLocation(asciiProg, "uCellSize");
+  const aGrid = gl.getUniformLocation(asciiProg, "uGridSize");
+  const aGlyphCount = gl.getUniformLocation(asciiProg, "uGlyphCount");
+  const aAtlasPadX = gl.getUniformLocation(asciiProg, "uAtlasPadX");
+  const aEyeTex = gl.getUniformLocation(asciiProg, "uEyeTex");
+  const aAtlas = gl.getUniformLocation(asciiProg, "uAtlas");
 
-  gl.uniform1i(uAtlas, 0);
-  gl.uniform1f(uGlyphCount, glyphCount);
-  gl.uniform1f(uAtlasPadX, 1.5 / GW);
+  gl.useProgram(asciiProg);
+  gl.uniform1i(aEyeTex, 0);
+  gl.uniform1i(aAtlas, 1);
+  gl.uniform1f(aGlyphCount, glyphCount);
+  gl.uniform1f(aAtlasPadX, 1.5 / GW);
 
-  function uploadColors() {
-    gl.uniform3fv(uIrisCore, displayColors.irisCore);
-    gl.uniform3fv(uIrisMid, displayColors.irisMid);
-    gl.uniform3fv(uIrisEdge, displayColors.irisEdge);
-    gl.uniform3fv(uAmberRing, displayColors.amberRing);
-    gl.uniform3fv(uAura, displayColors.aura);
-    gl.uniform3fv(uSkin, displayColors.skin);
-    gl.uniform3fv(uSclera, displayColors.sclera);
-    gl.uniform3fv(uVein, displayColors.vein);
-  }
-
+  // Offscreen FBO (1 pixel per ASCII cell)
+  let eyeFbo = gl.createFramebuffer();
+  let eyeTex = gl.createTexture();
+  let gridW = 1;
+  let gridH = 1;
+  let cellW = 4;
+  let cellH = 6;
   let width = 0;
   let height = 0;
   let dpr = 1;
+
+  function setupFbo(gw, gh) {
+    gl.bindTexture(gl.TEXTURE_2D, eyeTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gw, gh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, eyeFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, eyeTex, 0);
+    const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return complete;
+  }
+
+  let fboReady = true;
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -961,17 +993,41 @@
     height = window.innerHeight;
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
-    gl.viewport(0, 0, canvas.width, canvas.height);
 
     const isMobile = width < 640;
     const rawCw =
       (isMobile
         ? Math.max(3.2, Math.min(4.0, width / 110))
         : Math.max(3.6, Math.min(4.8, width / 380))) * dpr;
-    const cw = Math.max(4, Math.round(rawCw));
-    const ch = Math.max(6, Math.round(cw * 1.48));
-    gl.uniform2f(uResolution, canvas.width, canvas.height);
-    gl.uniform2f(uCellSize, cw, ch);
+    cellW = Math.max(4, Math.round(rawCw));
+    cellH = Math.max(6, Math.round(cellW * 1.48));
+    gridW = Math.max(1, Math.ceil(canvas.width / cellW));
+    gridH = Math.max(1, Math.ceil(canvas.height / cellH));
+
+    fboReady = setupFbo(gridW, gridH);
+    if (!fboReady) {
+      initCanvas2DFallback();
+      return;
+    }
+
+    gl.useProgram(eyeProg);
+    gl.uniform2f(eRes, canvas.width, canvas.height);
+    gl.uniform2f(eCell, cellW, cellH);
+
+    gl.useProgram(asciiProg);
+    gl.uniform2f(aCell, cellW, cellH);
+    gl.uniform2f(aGrid, gridW, gridH);
+  }
+
+  function uploadColors() {
+    gl.uniform3fv(eIrisCore, displayColors.irisCore);
+    gl.uniform3fv(eIrisMid, displayColors.irisMid);
+    gl.uniform3fv(eIrisEdge, displayColors.irisEdge);
+    gl.uniform3fv(eAmberRing, displayColors.amberRing);
+    gl.uniform3fv(eAura, displayColors.aura);
+    gl.uniform3fv(eSkin, displayColors.skin);
+    gl.uniform3fv(eSclera, displayColors.sclera);
+    gl.uniform3fv(eVein, displayColors.vein);
   }
 
   let lastTime = 0;
@@ -979,7 +1035,7 @@
   let contextLost = false;
 
   function tick(now) {
-    if (contextLost) return;
+    if (contextLost || !fboReady) return;
     if (document.hidden) {
       lastTime = 0;
       requestAnimationFrame(tick);
@@ -994,16 +1050,38 @@
     updateEyeState(dt, elapsed);
     updateReticle();
     updateHud(now);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+
+    // Pass 1: render eye at exact cell grid resolution (1px per ASCII glyph!)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, eyeFbo);
+    gl.viewport(0, 0, gridW, gridH);
+    gl.useProgram(eyeProg);
+    gl.enableVertexAttribArray(eyePosLoc);
+    gl.vertexAttribPointer(eyePosLoc, 2, gl.FLOAT, false, 0, 0);
+
     uploadColors();
-
-    gl.uniform2f(uLook, eye.lookX, eye.lookY);
-    gl.uniform1f(uOpen, eye.openness);
-    gl.uniform1f(uTime, elapsed);
-    gl.uniform1f(uPupilPulse, eye.pupilPulse);
-    gl.uniform1f(uPulseTime, eye.pulseTime);
-    gl.uniform2f(uPulseOrigin, eye.pulseOriginX, eye.pulseOriginY);
-
+    gl.uniform2f(eLook, eye.lookX, eye.lookY);
+    gl.uniform1f(eOpen, eye.openness);
+    gl.uniform1f(eTime, elapsed);
+    gl.uniform1f(ePupil, eye.pupilPulse);
+    gl.uniform1f(ePulseTime, eye.pulseTime);
+    gl.uniform2f(ePulseOrigin, eye.pulseOriginX, eye.pulseOriginY);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // Pass 2: composite crisp microscopic ASCII glyphs at full native resolution
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(asciiProg);
+    gl.enableVertexAttribArray(asciiPosLoc);
+    gl.vertexAttribPointer(asciiPosLoc, 2, gl.FLOAT, false, 0, 0);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, eyeTex);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
     requestAnimationFrame(tick);
   }
 
@@ -1027,7 +1105,6 @@
 
   syncThemeUI(currentTheme);
   syncMotionUI();
-  uploadColors();
   resize();
   requestAnimationFrame(tick);
 })();
